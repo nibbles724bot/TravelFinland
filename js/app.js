@@ -15,11 +15,13 @@
   const dateOf = i => { const d = parse(start()); d.setDate(d.getDate() + i); return d; };
   const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-  const dayIndex = () => Math.round((today() - parse(start())) / 864e5);
+  const isSet = () => !!store.get('start', null);
+  const wd = (d, f) => isSet() ? f(WD[d.getDay()]) : ''; // 日期未定時不顯示星期
+  const dayIndex = () => !isSet() ? -1 : Math.round((today() - parse(start())) / 864e5);
 
   /* 依出發日檢查會撲空的行程；季節以 2026–27 公告為準 */
   function notices(i) {
-    const d = dateOf(i), n = (d.getMonth() + 1) * 100 + d.getDate(), w = d.getDay(), has = p => T.days[i].items.some(x => x.p === p), out = [];
+    const d = dateOf(i), n = (d.getMonth() + 1) * 100 + d.getDate(), w = isSet() ? d.getDay() : -1, has = p => T.days[i].items.some(x => x.p === p), out = [];
     if (has('market') && (n < 1127 || n > 1222)) out.push('聖誕市集通常只開 11 月底到 12/22，這天可能沒有。改逛老市集大廳與阿曼達廣場。');
     if (has('santapark') && n > 115 && n < 1031) out.push('聖誕公園這時休園。12/18–4/3 可改搭凱米破冰船 Sampo。');
     if (has('snowman') && n > 317 && n < 1206) out.push('雪人世界通常 12/6 才開幕，改玩村內的雪地滑胎。');
@@ -46,13 +48,13 @@
   /* ---------- 頁面 ---------- */
   function home() {
     const i = dayIndex(), n = T.days.length;
-    const count = i < 0 ? `<b>${-i}</b><span>天後出發</span>` : i < n ? `<b>第 ${i + 1} 天</b><span>${T.days[i].title}</span>` : `<b>旅程完成</b><span>期待下次再見聖誕老人</span>`;
+    const count = !isSet() ? `<b class="tbd">日期未定</b><span>行程以 12/25 在聖誕老人村安排</span>` : i < 0 ? `<b>${-i}</b><span>天後出發</span>` : i < n ? `<b>第 ${i + 1} 天</b><span>${T.days[i].title}</span>` : `<b>旅程完成</b><span>期待下次再見聖誕老人</span>`;
     const next = i >= 0 && i < n ? i : 0;
     const stops = [['hel', '赫爾辛基', '第 2–4 天', 2], ['village', '聖誕老人村', '第 5–6 天', 5], ['rvn', '羅瓦涅米', '第 7–9 天', 7], ['north', '極光玻璃屋', '第 10–11 天', 10]];
     return `<section class="hero"><div class="hero-img">${img('hero', '夜裡的雪地森林與發亮的玻璃屋', true)}</div><div class="snow" aria-hidden="true">${'<i></i>'.repeat(18)}</div>
       <div class="hero-t"><p>芬蘭・北極圈・14 天</p><h1>去聖誕老人村<br>找聖誕老人！</h1></div>${deer}${hills}</section>
     <div class="wrap">
-      <section class="count"><div>${count}</div><label>出發日期<input type="date" id="start" value="${start()}"></label></section>
+      <section class="count"><div>${count}</div><label>${isSet() ? '出發日期' : '決定後選出發日'}<input type="date" id="start" value="${isSet() ? start() : ''}"></label></section>
       <a class="next" href="#plan/${next + 1}"><span class="ph">${img(T.days[next].img, T.days[next].title)}</span><span><small>${i >= 0 && i < n ? '今天' : '從這裡開始'}・${md(dateOf(next))}</small><strong>${T.days[next].title}</strong><em>打開第 ${next + 1} 天</em></span></a>
       <p class="btns"><a class="btn" href="#plan">看 14 天行程總覽</a></p>
       <h2>一路向北的路線</h2>
@@ -69,8 +71,8 @@
     const done = store.get('done', {}), now = dayIndex(), groups = [];
     T.days.forEach((d, i) => { const g = groups[groups.length - 1]; g && g.r === d.region ? g.days.push(i) : groups.push({ r: d.region, days: [i] }); });
     const row = i => { const d = T.days[i], dt = dateOf(i), n = d.items.filter((_, k) => done[i + '-' + k]).length, warn = notices(i).length;
-      return `<li><a class="ov" href="#plan/${i + 1}" ${i === now ? 'aria-current="date"' : ''}><span class="ph">${img(d.img, '')}<b>${i + 1}</b></span><span class="ov-b"><small>${i === now ? '今天・' : ''}${md(dt)}（${WD[dt.getDay()]}）${leg(d)}</small><strong>${d.title}</strong><span>${d.items.map(x => x.p ? T.places[x.p].name : x.h).join('、')}</span><small class="ov-m"><i>🛏️ ${d.stay}</i>${warn ? '<i class="w">注意日期</i>' : ''}${n ? `<i class="k">完成 ${n}/${d.items.length}</i>` : ''}</small></span></a></li>`; };
-    return head('行程總覽', `${md(dateOf(0))}–${md(dateOf(13))}，14 天 13 夜`) + `<div class="wrap">
+      return `<li><a class="ov" href="#plan/${i + 1}" ${i === now ? 'aria-current="date"' : ''}><span class="ph">${img(d.img, '')}<b>${i + 1}</b></span><span class="ov-b"><small>${i === now ? '今天・' : ''}${md(dt)}${wd(dt, x => `（${x}）`) || '　'}${leg(d)}</small><strong>${d.title}</strong><span>${d.items.map(x => x.p ? T.places[x.p].name : x.h).join('、')}</span><small class="ov-m"><i>🛏️ ${d.stay}</i>${warn ? '<i class="w">注意日期</i>' : ''}${n ? `<i class="k">完成 ${n}/${d.items.length}</i>` : ''}</small></span></a></li>`; };
+    return head('行程總覽', `${md(dateOf(0))}–${md(dateOf(13))}，14 天 13 夜${isSet() ? '' : '（日期未定，以聖誕節為例）'}`) + `<div class="wrap">
       <div class="facts"><p><b>7 晚</b>在拉普蘭，看極光機會多</p><p><b>2 晚</b>住在聖誕老人村裡</p><p><b>1 晚</b>聖誕老人夜車臥鋪</p></div>
       ${groups.map(g => { const a = g.days[0] + 1, z = g.days[g.days.length - 1] + 1; return `<section class="seg c-${T.regions[g.r].color}"><h2>${T.regions[g.r].name}<small>第 ${a === z ? a : a + '–' + z} 天</small></h2><ol>${g.days.map(row).join('')}</ol></section>`; }).join('')}
     </div>`;
@@ -79,11 +81,11 @@
   function plan(day) {
     if (!day) return overview();
     const i = Math.min(Math.max(day - 1, 0), T.days.length - 1), d = T.days[i], done = store.get('done', {});
-    const strip = T.days.map((x, k) => { const t = dateOf(k); return `<a href="#plan/${k + 1}" class="day ${k === i ? 'on' : ''} c-${T.regions[x.region].color}" ${k === i ? 'aria-current="true"' : ''} aria-label="第 ${k + 1} 天 ${x.title}"><small>週${WD[t.getDay()]}</small><b>${k + 1}</b><small>${md(t)}</small></a>`; }).join('');
+    const strip = T.days.map((x, k) => { const t = dateOf(k); return `<a href="#plan/${k + 1}" class="day ${k === i ? 'on' : ''} c-${T.regions[x.region].color}" ${k === i ? 'aria-current="true"' : ''} aria-label="第 ${k + 1} 天 ${x.title}"><small>${wd(t, x => '週' + x) || '第'}</small><b>${k + 1}</b><small>${md(t)}</small></a>`; }).join('');
     const dt = dateOf(i);
     return `<div class="planbar"><div class="strip"><a class="day all" href="#plan" aria-label="回到 14 天總覽"><b>☰</b><small>總覽</small></a>${strip}</div></div>
     <article class="wrap dayview" id="dayview">
-      <div class="day-hero"><span class="ph">${img(d.img, d.title, true)}</span><div><small>第 ${i + 1} 天・${md(dt)}（${WD[dt.getDay()]}）</small><h1>${d.title}</h1></div><span class="ico" aria-hidden="true">${d.icon}</span></div>
+      <div class="day-hero"><span class="ph">${img(d.img, d.title, true)}</span><div><small>第 ${i + 1} 天・${md(dt)}${wd(dt, x => `（${x}）`)}</small><h1>${d.title}</h1></div><span class="ico" aria-hidden="true">${d.icon}</span></div>
       <div class="day-main">
       <p class="legs">${chip(d.region)}<span>${leg(d)}</span></p>
       ${notices(i).map(n => `<p class="notice"><b>注意日期</b>${n}</p>`).join('')}
@@ -104,7 +106,7 @@
       <h2>村裡必做的六件事</h2><div class="grid">${keys.map(placeCard).join('')}</div>
       <h2>在這裡過聖誕節</h2>
       <div class="two xmas"><div class="note tip"><span aria-hidden="true">🌟</span><p><b>12/24 平安夜</b>聖誕老人辦公室照常 8–20 點，但馴鹿、寵物園與雪地滑胎等約 15 點就結束。</p></div><div class="note tip"><span aria-hidden="true">🎄</span><p><b>12/25 聖誕節</b>村子照常開放，部分商店與餐廳休息，公車只有 8 號線行駛。哈士奇與晚餐都要先預約。</p></div></div>
-      <p class="sub cal">依 2026 年聖誕節公告整理，2027 年請於出發前再確認。</p>
+      <p class="sub cal">依 2026 年聖誕節公告整理，其他年份請於出發前再確認。</p>
       <h2>怎麼排最順</h2>
       <ol class="flow"><li><b>早上</b>辦公室 8 點開門就先去見聖誕老人，隊伍最短。</li><li><b>11:00–13:30</b>聖誕節前後僅有的日光時段，留給哈士奇、馴鹿和北極圈合照。</li><li><b>下午</b>天黑後進郵局寫明信片，配一杯熱莓果汁。</li><li><b>晚上</b>遊客散去，雪燈亮起，住在村裡的人獨享整座村子。</li></ol>
       <h2>怎麼去</h2>
@@ -193,7 +195,7 @@
     const el = e.target, d = el.dataset;
     if (d.done) { const s = store.get('done', {}); s[d.done] = el.checked; store.set('done', s); el.closest('li').classList.toggle('done', el.checked); if (el.checked) toast('蓋章！又完成一站 🎉'); }
     if (d.pack) { const s = store.get('pack', {}); s[d.pack] = el.checked; store.set('pack', s); const n = Object.values(s).filter(Boolean).length; document.getElementById('pn').textContent = n; document.getElementById('pp').value = n; }
-    if (el.id === 'start') { store.set('start', el.value || null); render(); toast(el.value ? '日期更新好了，每天行程已跟著調整' : '已改回聖誕節行程，12/20 出發'); }
+    if (el.id === 'start') { store.set('start', el.value || null); render(); toast(el.value ? '日期更新好了，每天行程已跟著調整' : '已改回日期未定'); }
   });
 
   /* 左右滑切換天數；抽屜往下拉關閉 */

@@ -111,3 +111,4 @@ dialog{margin:auto;width:560px}.sheet-in{border-radius:30px}}
 .dayview{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:28px;align-items:start}.day-hero{grid-column:1/-1;height:360px}.dayview aside{margin-top:20px;position:sticky;top:120px}.card:hover{transform:translateY(-4px)}.strip{justify-content:safe center}.day{flex:1 1 54px;max-width:70px}.grid{gap:20px}.packs{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.snow{display:none}}
 .cal{margin:10px 0 0}.two .tip{margin:0}
+.count .tbd{white-space:nowrap;font-size:1.5rem}.count label{flex:none}.count input{min-width:140px}
