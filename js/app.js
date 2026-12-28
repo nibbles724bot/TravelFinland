@@ -3,7 +3,7 @@
   const T = window.TRIP, C = window.CREDITS || {};
   const app = document.getElementById('app'), sheet = document.getElementById('sheet'), toastEl = document.getElementById('toast');
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('santa14.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    get(k, d) { try { return JSON.parse(localStorage.getItem('santa14.' + k)) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem('santa14.' + k, JSON.stringify(v)); } catch { /* 私密瀏覽時略過 */ } }
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,7 +15,8 @@
   const dateOf = i => { const d = parse(start()); d.setDate(d.getDate() + i); return d; };
   const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-  const dayIndex = () => Math.round((today() - parse(start())) / 864e5);
+  const isSet = () => store.get('start', null) !== null;
+  const dayIndex = () => !isSet() ? -1 : Math.round((today() - parse(start())) / 864e5);
 
   /* 依出發日檢查會撲空的行程；季節以 2026–27 公告為準 */
   function notices(i) {
@@ -44,13 +45,13 @@
   /* ---------- 頁面 ---------- */
   function home() {
     const i = dayIndex(), n = T.days.length;
-    const count = i < 0 ? `<b>${-i}</b><span>天後出發</span>` : i < n ? `<b>第 ${i + 1} 天</b><span>${T.days[i].title}</span>` : `<b>旅程完成</b><span>期待下次再見聖誕老人</span>`;
+    const count = !isSet() ? `<b style="white-space:nowrap">日期未定</b><span>推薦 12 月初，先以 ${md(dateOf(0))} 出發示範</span>` : i < 0 ? `<b>${-i}</b><span>天後出發</span>` : i < n ? `<b>第 ${i + 1} 天</b><span>${T.days[i].title}</span>` : `<b>旅程完成</b><span>期待下次再見聖誕老人</span>`;
     const next = i >= 0 && i < n ? i : 0;
     const stops = [['hel', '赫爾辛基', '第 2–4 天', 2], ['village', '聖誕老人村', '第 5–6 天', 5], ['rvn', '羅瓦涅米', '第 7–9 天', 7], ['north', '極光玻璃屋', '第 10–11 天', 10]];
     return `<section class="hero"><div class="hero-img">${img('hero', '夜裡的雪地森林與發亮的玻璃屋', true)}</div><div class="snow" aria-hidden="true">${'<i></i>'.repeat(18)}</div>
       <div class="hero-t"><p>芬蘭・北極圈・14 天</p><h1>去聖誕老人村<br>找聖誕老人！</h1></div>${deer}${hills}</section>
     <div class="wrap">
-      <section class="count"><div>${count}</div><label>出發日期<input type="date" id="start" value="${start()}"></label></section>
+      <section class="count"><div>${count}</div><label>出發日期<input type="date" id="start" value="${isSet() ? start() : ''}"></label></section>
       <a class="next" href="#plan/${next + 1}"><span class="ph">${img(T.days[next].img, T.days[next].title)}</span><span><small>${i >= 0 && i < n ? '今天' : '從這裡開始'}・${md(dateOf(next))}</small><strong>${T.days[next].title}</strong><em>打開第 ${next + 1} 天</em></span></a>
       <h2>一路向北的路線</h2>
       <ol class="route">${stops.map(s => `<li class="c-${T.regions[s[0]].color}"><a href="#plan/${s[3]}"><strong>${s[1]}</strong><small>${s[2]}</small></a></li>`).join('')}</ol>
@@ -173,7 +174,7 @@
     const el = e.target, d = el.dataset;
     if (d.done) { const s = store.get('done', {}); s[d.done] = el.checked; store.set('done', s); el.closest('li').classList.toggle('done', el.checked); if (el.checked) toast('蓋章！又完成一站 🎉'); }
     if (d.pack) { const s = store.get('pack', {}); s[d.pack] = el.checked; store.set('pack', s); const n = Object.values(s).filter(Boolean).length; document.getElementById('pn').textContent = n; document.getElementById('pp').value = n; }
-    if (el.id === 'start' && el.value) { store.set('start', el.value); render(); toast('日期更新好了，每天行程已跟著調整'); }
+    if (el.id === 'start') { store.set('start', el.value || null); render(); toast(el.value ? '日期更新好了，每天行程已跟著調整' : '已改回日期未定'); }
   });
 
   /* 左右滑切換天數；抽屜往下拉關閉 */

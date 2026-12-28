@@ -1,5 +1,5 @@
 /* 離線快取：頁面與程式先走網路，圖片與字型先走快取。改版時把版本號加一。 */
-const V = 'santa14-v1';
+const V = 'santa14-v2';
 const CORE = ['./', 'index.html', 'css/style.css', 'js/credits.js', 'js/data.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
