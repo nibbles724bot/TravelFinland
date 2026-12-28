@@ -64,6 +64,15 @@ input[type=date],input[type=number]{border:2px solid var(--line);background:#fff
 .btns{display:flex;gap:10px;margin-top:18px}.btns .btn{flex:1;text-align:center}.btn.alt{background:var(--ink)}.btn.soft{background:var(--butter);color:var(--ink)}
 @keyframes inr{from{transform:translateX(36px);opacity:.2}}@keyframes inl{from{transform:translateX(-36px);opacity:.2}}.from-r{animation:inr .25s ease-out}.from-l{animation:inl .25s ease-out}
 
+/* 行程總覽 */
+.day.all{background:var(--butter);color:var(--ink);padding:10px 0 7px}
+.seg h2{display:inline-flex;align-items:baseline;gap:10px;background:var(--c);border-radius:99px;padding:5px 18px;margin:26px 0 12px;font-size:1.15rem}.seg h2 small{font-size:.85rem;font-weight:400}
+.seg ol{display:grid;gap:12px}.ov{display:flex;height:100%;text-decoration:none;background:var(--card);border-radius:var(--r);overflow:hidden;transition:transform .15s}.ov:active{transform:scale(.98)}
+.ov .ph{position:relative;flex:0 0 104px}.ov .ph img{position:absolute;inset:0}.ov .ph b{position:absolute;left:8px;top:8px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#fff;font-weight:400;font-size:1.1rem}
+.ov-b{flex:1;min-width:0;padding:12px 16px 14px;line-height:1.5}.ov-b>*{display:block}.ov-b small{color:var(--soft);font-size:.82rem}.ov-b strong{font-weight:400;font-size:1.12rem;line-height:1.35;margin:2px 0}.ov-b>span{color:#456080;font-size:.9rem}
+.ov-b .ov-m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}.ov-m i{font-style:normal}.ov-m .w,.ov-m .k{border-radius:99px;padding:0 9px;background:var(--butter-l);color:#8a5200}.ov-m .k{background:var(--mint-l);color:#1c5a45}
+.ov[aria-current]{outline:3px solid var(--berry)}
+
 /* 聖誕村、景點 */
 .vh{height:min(52svh,420px)}.vh>div{position:absolute;z-index:2;left:22px;right:22px;top:calc(28px + env(safe-area-inset-top));text-shadow:0 1px 10px #0f2645}.vh h1{font-size:clamp(2.1rem,9vw,3.400rem)}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}.facts p{background:var(--berry-l);border-radius:20px;padding:12px;font-size:.88rem;line-height:1.45}.facts b{display:block;font-weight:400;font-size:1.15rem;color:#a8233a}
@@ -96,7 +105,9 @@ dl{margin-top:14px;background:#fff;border-radius:20px;padding:6px 16px}dl div{di
 @media(max-width:350px){.count{padding:14px}.count input{width:140px}.facts{grid-template-columns:1fr}}
 @media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.two,.packs,.book{grid-template-columns:1fr 1fr}.route{grid-template-columns:repeat(4,1fr)}.route:before{left:20px;right:20px;top:15px;bottom:auto;border-left:0;border-top:4px dotted #9dbbd1}.route li{padding:42px 0 0}.route li:before{top:3px;margin:0;left:8px}.route a{display:block}.route small{display:block}.bud{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.bud-s,#sum{grid-column:1/-1}.day-hero{height:320px}
 dialog{margin:auto;width:560px}.sheet-in{border-radius:30px}}
+@media(min-width:760px){.seg ol{grid-template-columns:1fr 1fr}.ov .ph{flex-basis:130px}}
 @media(min-width:900px){body{padding:0 0 0 96px}.tabbar{inset:0 auto 0 0;width:96px;height:auto;flex-direction:column;justify-content:center;gap:10px;padding:0;border-radius:0 28px 28px 0}.tabbar a{flex:0 0 74px;font-size:.88rem}.tab-main{margin:14px 0}.tab-main i{margin:0;border:0}#toast{bottom:30px}
 .wrap{padding-inline:32px}.top,.strip{padding-inline:32px}.scroller,.filters{margin-inline:0;padding-inline:0}.scroller .card{flex-basis:230px}.hero{height:min(74vh,640px)}.hero-t,.vh>div{left:max(40px,calc(50% - 508px));top:56px}.hero .deer{right:max(60px,calc(50% - 480px));width:200px}
 .dayview{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:28px;align-items:start}.day-hero{grid-column:1/-1;height:360px}.dayview aside{margin-top:20px;position:sticky;top:120px}.card:hover{transform:translateY(-4px)}.strip{justify-content:safe center}.day{flex:1 1 54px;max-width:70px}.grid{gap:20px}.packs{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.snow{display:none}}
+.cal{margin:10px 0 0}.two .tip{margin:0}

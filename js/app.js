@@ -15,8 +15,7 @@
   const dateOf = i => { const d = parse(start()); d.setDate(d.getDate() + i); return d; };
   const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-  const isSet = () => store.get('start', null) !== null;
-  const dayIndex = () => !isSet() ? -1 : Math.round((today() - parse(start())) / 864e5);
+  const dayIndex = () => Math.round((today() - parse(start())) / 864e5);
 
   /* 依出發日檢查會撲空的行程；季節以 2026–27 公告為準 */
   function notices(i) {
@@ -28,6 +27,7 @@
     if (has('siida') && w === 0) out.push('Siida 冬季週日休館，請和前一天對調。');
     if (n >= 1224 && n <= 1226) out.push('芬蘭聖誕假期，商店與大眾運輸多半停擺或減班。');
     if (n === 1206) out.push('芬蘭獨立紀念日，許多商店休息。');
+    if (n === 1231) out.push('跨年夜，商店與大眾運輸提早收班。');
     if (n === 101) out.push('元旦假日，商店與巴士減班。');
     return out;
   }
@@ -36,6 +36,7 @@
   const POS = { santa: '50% 62%', aurora: '50% 60%', santapark: '50% 60%', suomenlinna: '50% 65%', post: '50% 45%' };
   const img = (k, alt, eager) => `<img src="images/${k}.webp" srcset="images/${k}-s.webp 560w, images/${k}.webp 1280w" sizes="(min-width:900px) 560px, 92vw" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${POS[k] ? ` style="object-position:${POS[k]}"` : ''}>`;
   const chip = r => `<span class="chip c-${T.regions[r].color}">${T.regions[r].name}</span>`;
+  const leg = d => d.from === d.to ? '全天在' + d.to : `${d.from} → ${d.to}`;
   const maps = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
   const deer = `<svg class="deer" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#8a5a3c" stroke-width="5" stroke-linecap="round"><path d="M42 40C34 32 32 22 34 12M35 25l-11-6M78 40c8-8 10-18 8-28M85 25l11-6"/></g><ellipse cx="28" cy="50" rx="12" ry="7" fill="#b97f57" transform="rotate(18 28 50)"/><ellipse cx="92" cy="50" rx="12" ry="7" fill="#b97f57" transform="rotate(-18 92 50)"/><path d="M60 34c20 0 29 14 28 32-1 22-12 36-28 36S33 88 32 66c-1-18 8-32 28-32z" fill="#c98f66"/><ellipse cx="60" cy="82" rx="21" ry="18" fill="#f3dcc4"/><g class="blink"><circle cx="46" cy="61" r="4.500" fill="#2b2233"/><circle cx="74" cy="61" r="4.500" fill="#2b2233"/></g><circle cx="38" cy="72" r="5" fill="#f29a93" opacity=".6"/><circle cx="82" cy="72" r="5" fill="#f29a93" opacity=".6"/><circle cx="60" cy="76" r="8.500" fill="#e0465a"/><circle cx="57" cy="73" r="2.500" fill="#fff" opacity=".8"/><path d="M53 90q7 6 14 0" fill="none" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/></svg>`;
   const hills = `<svg class="hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40Q60 8 130 32T270 26T400 34V60H0z"/></svg>`;
@@ -45,14 +46,15 @@
   /* ---------- 頁面 ---------- */
   function home() {
     const i = dayIndex(), n = T.days.length;
-    const count = !isSet() ? `<b style="white-space:nowrap">日期未定</b><span>推薦 12 月初，先以 ${md(dateOf(0))} 出發示範</span>` : i < 0 ? `<b>${-i}</b><span>天後出發</span>` : i < n ? `<b>第 ${i + 1} 天</b><span>${T.days[i].title}</span>` : `<b>旅程完成</b><span>期待下次再見聖誕老人</span>`;
+    const count = i < 0 ? `<b>${-i}</b><span>天後出發</span>` : i < n ? `<b>第 ${i + 1} 天</b><span>${T.days[i].title}</span>` : `<b>旅程完成</b><span>期待下次再見聖誕老人</span>`;
     const next = i >= 0 && i < n ? i : 0;
     const stops = [['hel', '赫爾辛基', '第 2–4 天', 2], ['village', '聖誕老人村', '第 5–6 天', 5], ['rvn', '羅瓦涅米', '第 7–9 天', 7], ['north', '極光玻璃屋', '第 10–11 天', 10]];
     return `<section class="hero"><div class="hero-img">${img('hero', '夜裡的雪地森林與發亮的玻璃屋', true)}</div><div class="snow" aria-hidden="true">${'<i></i>'.repeat(18)}</div>
       <div class="hero-t"><p>芬蘭・北極圈・14 天</p><h1>去聖誕老人村<br>找聖誕老人！</h1></div>${deer}${hills}</section>
     <div class="wrap">
-      <section class="count"><div>${count}</div><label>出發日期<input type="date" id="start" value="${isSet() ? start() : ''}"></label></section>
+      <section class="count"><div>${count}</div><label>出發日期<input type="date" id="start" value="${start()}"></label></section>
       <a class="next" href="#plan/${next + 1}"><span class="ph">${img(T.days[next].img, T.days[next].title)}</span><span><small>${i >= 0 && i < n ? '今天' : '從這裡開始'}・${md(dateOf(next))}</small><strong>${T.days[next].title}</strong><em>打開第 ${next + 1} 天</em></span></a>
+      <p class="btns"><a class="btn" href="#plan">看 14 天行程總覽</a></p>
       <h2>一路向北的路線</h2>
       <ol class="route">${stops.map(s => `<li class="c-${T.regions[s[0]].color}"><a href="#plan/${s[3]}"><strong>${s[1]}</strong><small>${s[2]}</small></a></li>`).join('')}</ol>
       <h2>最期待的時刻</h2>
@@ -62,15 +64,28 @@
     </div>`;
   }
 
+  /* 14 天總覽：依地區分段，點任一天進入當日行程 */
+  function overview() {
+    const done = store.get('done', {}), now = dayIndex(), groups = [];
+    T.days.forEach((d, i) => { const g = groups[groups.length - 1]; g && g.r === d.region ? g.days.push(i) : groups.push({ r: d.region, days: [i] }); });
+    const row = i => { const d = T.days[i], dt = dateOf(i), n = d.items.filter((_, k) => done[i + '-' + k]).length, warn = notices(i).length;
+      return `<li><a class="ov" href="#plan/${i + 1}" ${i === now ? 'aria-current="date"' : ''}><span class="ph">${img(d.img, '')}<b>${i + 1}</b></span><span class="ov-b"><small>${i === now ? '今天・' : ''}${md(dt)}（${WD[dt.getDay()]}）${leg(d)}</small><strong>${d.title}</strong><span>${d.items.map(x => x.p ? T.places[x.p].name : x.h).join('、')}</span><small class="ov-m"><i>🛏️ ${d.stay}</i>${warn ? '<i class="w">注意日期</i>' : ''}${n ? `<i class="k">完成 ${n}/${d.items.length}</i>` : ''}</small></span></a></li>`; };
+    return head('行程總覽', `${md(dateOf(0))}–${md(dateOf(13))}，14 天 13 夜`) + `<div class="wrap">
+      <div class="facts"><p><b>7 晚</b>在拉普蘭，看極光機會多</p><p><b>2 晚</b>住在聖誕老人村裡</p><p><b>1 晚</b>聖誕老人夜車臥鋪</p></div>
+      ${groups.map(g => { const a = g.days[0] + 1, z = g.days[g.days.length - 1] + 1; return `<section class="seg c-${T.regions[g.r].color}"><h2>${T.regions[g.r].name}<small>第 ${a === z ? a : a + '–' + z} 天</small></h2><ol>${g.days.map(row).join('')}</ol></section>`; }).join('')}
+    </div>`;
+  }
+
   function plan(day) {
-    const i = Math.min(Math.max((day || Math.min(Math.max(dayIndex(), 0), 13) + 1) - 1, 0), T.days.length - 1), d = T.days[i], done = store.get('done', {});
+    if (!day) return overview();
+    const i = Math.min(Math.max(day - 1, 0), T.days.length - 1), d = T.days[i], done = store.get('done', {});
     const strip = T.days.map((x, k) => { const t = dateOf(k); return `<a href="#plan/${k + 1}" class="day ${k === i ? 'on' : ''} c-${T.regions[x.region].color}" ${k === i ? 'aria-current="true"' : ''} aria-label="第 ${k + 1} 天 ${x.title}"><small>週${WD[t.getDay()]}</small><b>${k + 1}</b><small>${md(t)}</small></a>`; }).join('');
     const dt = dateOf(i);
-    return `<div class="planbar"><div class="strip">${strip}</div></div>
+    return `<div class="planbar"><div class="strip"><a class="day all" href="#plan" aria-label="回到 14 天總覽"><b>☰</b><small>總覽</small></a>${strip}</div></div>
     <article class="wrap dayview" id="dayview">
       <div class="day-hero"><span class="ph">${img(d.img, d.title, true)}</span><div><small>第 ${i + 1} 天・${md(dt)}（${WD[dt.getDay()]}）</small><h1>${d.title}</h1></div><span class="ico" aria-hidden="true">${d.icon}</span></div>
       <div class="day-main">
-      <p class="legs">${chip(d.region)}<span>${d.from} → ${d.to}</span></p>
+      <p class="legs">${chip(d.region)}<span>${leg(d)}</span></p>
       ${notices(i).map(n => `<p class="notice"><b>注意日期</b>${n}</p>`).join('')}
       <ol class="tl">${d.items.map((x, k) => { const id = i + '-' + k, p = x.p && T.places[x.p];
         return `<li class="${done[id] ? 'done' : ''}"><label class="tick"><input type="checkbox" data-done="${id}" ${done[id] ? 'checked' : ''} aria-label="完成：${esc(p ? p.name : x.h)}"><span></span></label><div class="ev"><time>${x.t}</time><h3>${p ? p.name : x.h}</h3><p>${x.d}</p>${p ? `<button class="mini" data-place="${x.p}"><span class="ph">${img(p.img, p.name)}</span><span>看照片與開放資訊</span></button>` : ''}</div></li>`; }).join('')}</ol>
@@ -87,8 +102,11 @@
     <div class="wrap">
       <div class="facts"><p><b>免費</b>入村與見聖誕老人</p><p><b>8–20 點</b>聖誕旺季辦公室時間</p><p><b>8 公里</b>距離羅瓦涅米市區</p></div>
       <h2>村裡必做的六件事</h2><div class="grid">${keys.map(placeCard).join('')}</div>
+      <h2>在這裡過聖誕節</h2>
+      <div class="two xmas"><div class="note tip"><span aria-hidden="true">🌟</span><p><b>12/24 平安夜</b>聖誕老人辦公室照常 8–20 點，但馴鹿、寵物園與雪地滑胎等約 15 點就結束。</p></div><div class="note tip"><span aria-hidden="true">🎄</span><p><b>12/25 聖誕節</b>村子照常開放，部分商店與餐廳休息，公車只有 8 號線行駛。哈士奇與晚餐都要先預約。</p></div></div>
+      <p class="sub cal">依 2026 年聖誕節公告整理，2027 年請於出發前再確認。</p>
       <h2>怎麼排最順</h2>
-      <ol class="flow"><li><b>早上</b>辦公室 8 點開門就先去見聖誕老人，隊伍最短。</li><li><b>10:30–14:00</b>12 月僅有的日光時段，留給哈士奇、馴鹿和北極圈合照。</li><li><b>下午</b>天黑後進郵局寫明信片，配一杯熱莓果汁。</li><li><b>晚上</b>遊客散去，雪燈亮起，住在村裡的人獨享整座村子。</li></ol>
+      <ol class="flow"><li><b>早上</b>辦公室 8 點開門就先去見聖誕老人，隊伍最短。</li><li><b>11:00–13:30</b>聖誕節前後僅有的日光時段，留給哈士奇、馴鹿和北極圈合照。</li><li><b>下午</b>天黑後進郵局寫明信片，配一杯熱莓果汁。</li><li><b>晚上</b>遊客散去，雪燈亮起，住在村裡的人獨享整座村子。</li></ol>
       <h2>怎麼去</h2>
       <div class="two"><div class="note"><span aria-hidden="true">🚌</span><p><b>Linkkari 8 號公車</b>羅瓦涅米市區出發，屬 A 區，車上感應或現金 €3.60。</p></div><div class="note"><span aria-hidden="true">🎅</span><p><b>Santa’s Express</b>11–3 月行駛，串起車站、市區、聖誕村與機場，時刻看 airportbus.fi。</p></div></div>
       <p class="btns"><a class="btn" href="${maps('Santa Claus Village Rovaniemi')}" target="_blank" rel="noopener">開啟地圖</a><a class="btn alt" href="https://santaclausvillage.info/info-and-tips/opening-hours-and-dates/" target="_blank" rel="noopener">查各店營業時間</a></p>
@@ -105,7 +123,7 @@
 
   function pack() {
     const ck = store.get('pack', {}), all = T.packing.reduce((a, g) => a + g.items.length, 0), n = Object.values(ck).filter(Boolean).length;
-    const bud = store.get('budget', T.budget.map(b => b[1])), rate = store.get('rate', 37), ppl = store.get('ppl', 2);
+    const bud = store.get('budget-xmas', T.budget.map(b => b[1])), rate = store.get('rate', 37), ppl = store.get('ppl', 2);
     return head('出發準備', '勾選與數字都會存在這台裝置裡') + `<div class="wrap">
       <div class="prog"><p><b id="pn">${n}</b> / ${all} 項打包好了</p><progress id="pp" max="${all}" value="${n}"></progress></div>
       <div class="packs">${T.packing.map((g, a) => `<fieldset><legend>${g.icon} ${g.name}</legend>${g.items.map((x, b) => `<label><input type="checkbox" data-pack="${a}-${b}" ${ck[a + '-' + b] ? 'checked' : ''}><span>${x}</span></label>`).join('')}</fieldset>`).join('')}</div>
@@ -121,7 +139,7 @@
   function sum() {
     const o = document.getElementById('sum'); if (!o) return;
     const v = [...document.querySelectorAll('[data-bud]')].map(e => Math.max(0, +e.value || 0)), p = Math.max(1, +document.getElementById('ppl').value || 1), r = Math.max(0, +document.getElementById('rate').value || 0), t = v.reduce((a, b) => a + b, 0);
-    store.set('budget', v); store.set('ppl', p); store.set('rate', r);
+    store.set('budget-xmas', v); store.set('ppl', p); store.set('rate', r);
     o.innerHTML = `<span>每人 <b>€${t.toLocaleString()}</b></span><span>${p} 人約 <b>NT$${Math.round(t * p * r).toLocaleString()}</b></span>`;
   }
 
@@ -150,15 +168,16 @@
     app.innerHTML = views[tab](+a); app.className = 'v-' + tab;
     document.querySelectorAll('[data-tab]').forEach(e => e.dataset.tab === tab ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'));
     window.scrollTo(0, 0);
-    if (tab === 'plan') {
-      const s = app.querySelector('.strip'), on = s.querySelector('.on'), k = [...s.children].indexOf(on);
+    const inDay = !!app.querySelector('.dayview');
+    if (inDay) {
+      const s = app.querySelector('.strip'), on = s.querySelector('.on'), k = [...s.children].indexOf(on) - 1;
       s.scrollLeft = sx; const x = on.offsetLeft - (s.clientWidth - on.offsetWidth) / 2;
-      last === 'plan' ? s.scrollTo({ left: x, behavior: 'smooth' }) : (s.scrollLeft = x);
-      if (last === 'plan' && k !== lastDay) app.querySelector('.dayview').classList.add(k > lastDay ? 'from-r' : 'from-l');
+      last === 'day' ? s.scrollTo({ left: x, behavior: 'smooth' }) : (s.scrollLeft = x);
+      if (last === 'day' && k !== lastDay) app.querySelector('.dayview').classList.add(k > lastDay ? 'from-r' : 'from-l');
       lastDay = k;
     }
     if (tab === 'pack') sum();
-    last = tab;
+    last = inDay ? 'day' : tab;
   }
   addEventListener('hashchange', render);
 
@@ -174,7 +193,7 @@
     const el = e.target, d = el.dataset;
     if (d.done) { const s = store.get('done', {}); s[d.done] = el.checked; store.set('done', s); el.closest('li').classList.toggle('done', el.checked); if (el.checked) toast('蓋章！又完成一站 🎉'); }
     if (d.pack) { const s = store.get('pack', {}); s[d.pack] = el.checked; store.set('pack', s); const n = Object.values(s).filter(Boolean).length; document.getElementById('pn').textContent = n; document.getElementById('pp').value = n; }
-    if (el.id === 'start') { store.set('start', el.value || null); render(); toast(el.value ? '日期更新好了，每天行程已跟著調整' : '已改回日期未定'); }
+    if (el.id === 'start') { store.set('start', el.value || null); render(); toast(el.value ? '日期更新好了，每天行程已跟著調整' : '已改回聖誕節行程，12/20 出發'); }
   });
 
   /* 左右滑切換天數；抽屜往下拉關閉 */
