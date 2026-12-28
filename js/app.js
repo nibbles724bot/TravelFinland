@@ -61,6 +61,8 @@
       <ol class="route">${stops.map(s => `<li class="c-${T.regions[s[0]].color}"><a href="#plan/${s[3]}"><strong>${s[1]}</strong><small>${s[2]}</small></a></li>`).join('')}</ol>
       <h2>最期待的時刻</h2>
       <div class="scroller">${['santa', 'husky', 'igloo', 'train', 'reindeer', 'aurora'].map(placeCard).join('')}</div>
+      <h2>大概要花多少</h2>
+      <a class="budcard" href="#budget"><span aria-hidden="true">💶</span><span><small>${budTotal().n} 人總共約</small><strong>NT$${budTotal().all.toLocaleString()}</strong><small>每人 €${budTotal().p.toLocaleString()}，點進來看明細和調整</small></span></a>
       <h2>先訂這些就對了</h2>
       <ol class="book">${T.bookings.map(b => `<li><small>${b.w}</small><strong>${b.h}</strong><span>${b.d}</span></li>`).join('')}</ol>
     </div>`;
@@ -123,26 +125,42 @@
       <p class="btns"><button class="btn alt" data-credits>照片來源與授權</button></p></div>`;
   }
 
+  const seg = on => `<nav class="filters" aria-label="準備項目">${[['pack', '🧳 行李清單'], ['budget', '💶 旅行預算']].map(x => `<a href="#${x[0]}" ${x[0] === on ? 'aria-current="page"' : ''}>${x[1]}</a>`).join('')}</nav>`;
+  const budVals = () => { const v = store.get('budget-xmas', null); return Array.isArray(v) && v.length === T.budget.length ? v.map(x => Math.max(0, +x || 0)) : T.budget.map(b => b.v[1]); };
+  const budTotal = () => { const p = budVals().reduce((a, b) => a + b, 0), n = store.get('ppl', 2), x = store.get('rate', 37); return { p, n, all: Math.round(p * n * x) }; };
+
+  function budget() {
+    const v = budVals();
+    return head('旅行預算', '14 天聖誕行程，每個數字都能改') + `<div class="wrap">${seg('budget')}
+      <output class="total" id="sum"></output>
+      <div class="bud-s"><label>人數<input type="number" inputmode="numeric" min="1" max="20" id="ppl" value="${+store.get('ppl', 2)}"></label><label>1 歐元 = 台幣<input type="number" inputmode="decimal" min="1" step="0.1" id="rate" value="${+store.get('rate', 37)}"></label></div>
+      <h2>選一種旅行方式</h2>
+      <div class="tiers" role="group" aria-label="預算等級">${T.tiers.map((t, i) => `<button data-tier="${i}"><strong>${t[0]}</strong><b>€${T.budget.reduce((a, b) => a + b.v[i], 0).toLocaleString()}</b><small>${t[1]}</small></button>`).join('')}</div>
+      <h2>每人明細（歐元）</h2>
+      <div class="bud">${T.budget.map((b, i) => `<label><i aria-hidden="true">${b.i}</i><span><strong>${b.k}</strong><small>${b.d}</small></span><span class="amt"><input type="number" inputmode="numeric" min="0" data-bud="${i}" value="${v[i]}"><small data-pct></small></span></label>`).join('')}</div>
+      <p class="sub cal">這是以兩人一室、聖誕旺季估算的參考值，匯率也請換成當天的數字。訂到實際價格後直接改，總額會自動重算。</p>
+      <div class="two gap"><section><h2>常用票價</h2><dl>${T.prices.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl><p class="sub cal">2026 年 12 月查詢</p></section>
+      <section><h2>省錢小撇步</h2><ol class="flow">${T.save.map(x => `<li>${x}</li>`).join('')}</ol></section></div>
+    </div>`;
+  }
+
   function pack() {
     const ck = store.get('pack', {}), all = T.packing.reduce((a, g) => a + g.items.length, 0), n = Object.values(ck).filter(Boolean).length;
-    const bud = store.get('budget-xmas', T.budget.map(b => b[1])), rate = store.get('rate', 37), ppl = store.get('ppl', 2);
-    return head('出發準備', '勾選與數字都會存在這台裝置裡') + `<div class="wrap">
+    return head('出發準備', '勾選會存在這台裝置裡') + `<div class="wrap">${seg('pack')}
       <div class="prog"><p><b id="pn">${n}</b> / ${all} 項打包好了</p><progress id="pp" max="${all}" value="${n}"></progress></div>
       <div class="packs">${T.packing.map((g, a) => `<fieldset><legend>${g.icon} ${g.name}</legend>${g.items.map((x, b) => `<label><input type="checkbox" data-pack="${a}-${b}" ${ck[a + '-' + b] ? 'checked' : ''}><span>${x}</span></label>`).join('')}</fieldset>`).join('')}</div>
-      <h2>預算試算</h2>
-      <p class="sub">每人歐元，以兩人一室粗估。這是規劃用的估計值，請改成你查到的價格。</p>
-      <div class="bud">${T.budget.map((b, i) => `<label><span>${b[2]} ${b[0]}</span><input type="number" inputmode="numeric" min="0" data-bud="${i}" value="${+bud[i] || 0}"></label>`).join('')}
-        <div class="bud-s"><label>人數<input type="number" inputmode="numeric" min="1" max="20" id="ppl" value="${+ppl}"></label><label>1 歐元 = 台幣<input type="number" inputmode="decimal" min="1" step="0.1" id="rate" value="${+rate}"></label></div>
-        <output id="sum"></output></div>
       <h2>旅行小知識</h2>
       <div class="two">${T.tips.map(t => `<div class="note"><span aria-hidden="true">${t.icon}</span><p><b>${t.h}</b>${t.d}</p></div>`).join('')}</div>
       <p class="foot">票價與開放時間查詢於 2026 年 12 月，季節性設施以 2026–27 公告為準，出發前請再看一次官網。<button data-credits>照片來源與授權</button></p></div>`;
   }
   function sum() {
     const o = document.getElementById('sum'); if (!o) return;
-    const v = [...document.querySelectorAll('[data-bud]')].map(e => Math.max(0, +e.value || 0)), p = Math.max(1, +document.getElementById('ppl').value || 1), r = Math.max(0, +document.getElementById('rate').value || 0), t = v.reduce((a, b) => a + b, 0);
+    const el = [...document.querySelectorAll('[data-bud]')], v = el.map(e => Math.max(0, +e.value || 0)), t = v.reduce((a, b) => a + b, 0);
+    const p = Math.max(1, Math.round(+document.getElementById('ppl').value) || 1), r = Math.max(0, +document.getElementById('rate').value || 0), nt = x => 'NT$' + Math.round(x).toLocaleString();
     store.set('budget-xmas', v); store.set('ppl', p); store.set('rate', r);
-    o.innerHTML = `<span>每人 <b>€${t.toLocaleString()}</b></span><span>${p} 人約 <b>NT$${Math.round(t * p * r).toLocaleString()}</b></span>`;
+    document.querySelectorAll('[data-pct]').forEach((e, i) => { e.textContent = t ? `佔 ${Math.round(v[i] / t * 100)}%` : ''; });
+    document.querySelectorAll('[data-tier]').forEach(e => e.setAttribute('aria-pressed', T.budget.every((b, i) => b.v[e.dataset.tier] === v[i])));
+    o.innerHTML = `<span><small>${p} 人總共約</small><b>${nt(t * p * r)}</b></span><span><small>每人</small><strong>€${t.toLocaleString()}</strong>（${nt(t * r)}）</span><span><small>加 10% 預備金，${p} 人</small><strong>${nt(t * p * r * 1.1)}</strong></span>`;
   }
 
   /* ---------- 底部抽屜 ---------- */
@@ -162,13 +180,13 @@
   let tt; const toast = m => { toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2200); };
 
   /* ---------- 路由 ---------- */
-  const views = { home, plan, village, spots, pack }; let last = '', lastDay = 0;
+  const views = { home, plan, village, spots, pack, budget }; let last = '', lastDay = 0;
   function render() {
     const [t, a] = location.hash.slice(1).split('/'), tab = views[t] ? t : 'home';
     if (sheet.open) sheet.close();
     const old = document.querySelector('.strip'), sx = old ? old.scrollLeft : 0;
     app.innerHTML = views[tab](+a); app.className = 'v-' + tab;
-    document.querySelectorAll('[data-tab]').forEach(e => e.dataset.tab === tab ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'));
+    document.querySelectorAll('[data-tab]').forEach(e => e.dataset.tab === (tab === 'budget' ? 'pack' : tab) ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'));
     window.scrollTo(0, 0);
     const inDay = !!app.querySelector('.dayview');
     if (inDay) {
@@ -178,7 +196,7 @@
       if (last === 'day' && k !== lastDay) app.querySelector('.dayview').classList.add(k > lastDay ? 'from-r' : 'from-l');
       lastDay = k;
     }
-    if (tab === 'pack') sum();
+    if (tab === 'budget') sum();
     last = inDay ? 'day' : tab;
   }
   addEventListener('hashchange', render);
@@ -188,9 +206,10 @@
     if ((b = q('[data-place]'))) openPlace(b.dataset.place);
     else if (q('[data-credits]')) credits();
     else if (q('[data-close]') || e.target === sheet) sheet.close();
+    else if ((b = q('[data-tier]'))) { document.querySelectorAll('[data-bud]').forEach((x, i) => { x.value = T.budget[i].v[b.dataset.tier]; }); sum(); }
     else if ((b = q('[data-filter]'))) { filter = b.dataset.filter; const y = scrollY; render(); scrollTo(0, y); app.querySelector(`[data-filter="${filter}"]`).focus(); }
   });
-  document.addEventListener('input', e => { if (e.target.closest('.bud')) sum(); });
+  document.addEventListener('input', e => { if (e.target.closest('.bud, .bud-s')) sum(); });
   document.addEventListener('change', e => {
     const el = e.target, d = el.dataset;
     if (d.done) { const s = store.get('done', {}); s[d.done] = el.checked; store.set('done', s); el.closest('li').classList.toggle('done', el.checked); if (el.checked) toast('蓋章！又完成一站 🎉'); }
