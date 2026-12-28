@@ -30,7 +30,7 @@ Settings → Pages → Source 選 **Deploy from a branch**，選分支與 `/ (ro
 
 ## 修改內容
 
-行程、景點、行李、預算都在 `js/data.js`。發布新版時請把 `sw.js` 的版本號加一。
+行程、景點、行李、預算都在 `js/data.js`。發布新版時請把 `sw.js` 的版本號與 `index.html` 裡的 `?v=` 一起加一。
 
 ## 資料與照片
 

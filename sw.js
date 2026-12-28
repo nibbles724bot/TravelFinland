@@ -1,9 +1,9 @@
 /* 離線快取：頁面與程式先走網路，圖片與字型先走快取。改版時把版本號加一。 */
-const V = 'santa14-v4';
+const V = 'santa14-v5';
 const CORE = ['./', 'index.html', 'css/style.css', 'js/credits.js', 'js/data.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
-    const c = await caches.open(V); await c.addAll(CORE);
+    const c = await caches.open(V); await c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })));
     // 小圖一併存下，離線也看得到照片
     const t = await (await c.match('js/credits.js')).text();
     const keys = Object.keys(JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)));
@@ -25,6 +25,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(save).catch(async () =>
       (await caches.match(r.url.replace(/(?<!-s)\.webp$/, '-s.webp'))) || Response.error())));
   } else {
-    e.respondWith(fetch(r).then(save).catch(async () => (await caches.match(r)) || (r.mode === 'navigate' ? caches.match('index.html') : Response.error())));
+    // no-cache：每次都向伺服器確認，避免 GitHub Pages 的 10 分鐘快取讓人看到舊版
+    e.respondWith(fetch(r.url, { cache: 'no-cache' }).then(save).catch(async () => (await caches.match(r, { ignoreSearch: true })) || (r.mode === 'navigate' ? caches.match('index.html') : Response.error())));
   }
 });
